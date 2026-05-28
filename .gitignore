@@ -4,3 +4,5 @@ __pycache__
 contracts/
 logs/
 *.log
+.codegraph/
+.remember/
