@@ -57,8 +57,8 @@ def plot_merged(records: list[dict]) -> None:
         print("Merged dataset is empty.")
         return
 
-    if "type_clause" in df:
-        type_counts = df["type_clause"].value_counts()
+    if "clause_type" in df:
+        type_counts = df["clause_type"].value_counts()
         if not type_counts.empty:
             save_bar_plot(
                 type_counts,

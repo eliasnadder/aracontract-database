@@ -43,8 +43,8 @@ def plot_clause_level(records: list[dict]) -> None:
         print("No clause records found. Skipping clause-level plots.")
         return
 
-    if "type_clause" in df:
-        type_counts = df["type_clause"].value_counts()
+    if "clause_type" in df:
+        type_counts = df["clause_type"].value_counts()
         if not type_counts.empty:
             save_bar_plot(
                 type_counts,
