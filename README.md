@@ -89,7 +89,7 @@ To set up the environment and install the required libraries, follow these steps
 ### Step 1 - Build CUAD Phase 1
 
 ```bash
-python step1.py
+python3 step1.py
 ```
 
 Outputs:
@@ -101,7 +101,7 @@ Outputs:
 ### Step 2-0 - Unfair-ToS label and risk plots
 
 ```bash
-python step2-0.py
+python3 step2-0.py
 ```
 
 Outputs:
@@ -112,7 +112,7 @@ Outputs:
 ### Step 2-1 - Train risk classifier and label CUAD
 
 ```bash
-python step2-1.py
+python3 step2-1.py
 ```
 
 Outputs:
@@ -123,18 +123,18 @@ Outputs:
 ### Step 3 - Fix CUAD risk levels
 
 ```bash
-python step3.py
+python3 step3.py
 ```
 
 Outputs:
 
-- cuad_phase2_fixed.jsonl
+- cuad_phase2.jsonl
 - plots/cuad_risk_levels.png
 
 ### Step 4 - Extract Arabic clauses from scraped contracts
 
 ```bash
-python step4.py --input scrap/contracts_dataset --output arabic_phase3.jsonl --manifest scrap/contracts_dataset/manifest.json
+python3 step4.py --input scrap/contracts_dataset --output arabic_phase3.jsonl --manifest scrap/contracts_dataset/manifest.json
 ```
 
 Outputs:
@@ -144,7 +144,7 @@ Outputs:
 ### Step 5 - Merge and split dataset
 
 ```bash
-python step5.py --cuad cuad_phase2_fixed.jsonl --arabic arabic_phase3.jsonl --outdir claude
+python3 step5.py --cuad cuad_phase2.jsonl --arabic arabic_phase3.jsonl --outdir datasets/
 ```
 
 Outputs (inside the output directory):
@@ -158,7 +158,7 @@ Outputs (inside the output directory):
 ### Step 6 - Plot Syrian-only data
 
 ```bash
-python step6.py --input arabic_phase3.jsonl --manifest scrap/contracts_dataset/manifest.json
+python3 step6.py --input arabic_phase3.jsonl --manifest scrap/contracts_dataset/manifest.json
 ```
 
 Outputs:
@@ -171,7 +171,7 @@ Outputs:
 ### Step 7 - Plot merged dataset and splits
 
 ```bash
-python step7.py --input-dir claude
+python3 step7.py --input-dir datasets/
 ```
 
 Outputs:
@@ -183,3 +183,5 @@ Outputs:
 - plots/aracontract_split_sizes.png
 
 Feel free to explore the plots for a better understanding of the dataset and analysis outcomes.
+
+---
