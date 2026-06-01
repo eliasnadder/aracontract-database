@@ -33,9 +33,14 @@ JACCARD_THRESH = 0.85                  # dedup threshold
 SEED = 42
 
 VALID_TYPES = {
-    "payment_financial", "duration_expiration", "termination",
-    "penalties_damages", "dispute_resolution",
-    "general_provisions", "party_obligations"
+    "payment_financial",
+    "duration_expiration",
+    "termination",
+    "penalties_damages",
+    "dispute_resolution",
+    "general_provisions",
+    "party_obligations_a",
+    "party_obligations_b",
 }
 VALID_RISKS = {"high", "medium", "low"}
 
@@ -56,6 +61,7 @@ def jaccard(a: set, b: set) -> float:
         return 0.0
     return len(a & b) / len(a | b)
 
+
 def normalize_cuad(rec: dict) -> dict | None:
     # Try all possible text field names
     text = (rec.get("text") or rec.get("clause") or
@@ -64,7 +70,7 @@ def normalize_cuad(rec: dict) -> dict | None:
         return None
 
     # Try all possible type field names
-    ctype = (rec.get("type_clause") or rec.get("label") or
+    ctype = (rec.get("clause_type") or rec.get("label") or
              rec.get("clause_type") or "")
     if ctype not in VALID_TYPES:
         return None
@@ -75,7 +81,7 @@ def normalize_cuad(rec: dict) -> dict | None:
 
     return {
         "text":             text,
-        "type_clause":      ctype,
+        "clause_type":      ctype,
         "risk_level":       risk,
         "risk_reason":      rec.get("risk_reason", ""),
         # "source":           rec.get("source", "cuad"),
@@ -83,6 +89,8 @@ def normalize_cuad(rec: dict) -> dict | None:
         "contract_id":      rec.get("contract_id", ""),
         "clause_position":  rec.get("clause_position", 0),
         "total_clauses":    rec.get("total_clauses", 0),
+        "parent_article_num": rec.get("parent_article_num", None),
+        "sub_clause":       rec.get("sub_clause", ""),
     }
 
 
@@ -92,7 +100,7 @@ def normalize_arabic(rec: dict) -> dict | None:
     if len(text) < MIN_TEXT_LEN:
         return None
 
-    ctype = rec.get("type_clause", "")
+    ctype = rec.get("clause_type", "")
     if ctype not in VALID_TYPES:
         return None
 
@@ -102,14 +110,16 @@ def normalize_arabic(rec: dict) -> dict | None:
 
     result = {
         "text":             text,
-        "type_clause":      ctype,
+        "clause_type":      ctype,
         "risk_level":       risk,
-        # "risk_reason":      rec.get("risk_reason", ""),
+        "risk_reason":      rec.get("risk_reason", ""),
         # "source":           rec.get("source", "syrian-lawyer"),
         "language":         "ar",
         "contract_id":      rec.get("contract_id", ""),
         "clause_position":  rec.get("clause_position", 0),
         "total_clauses":    rec.get("total_clauses", 0),
+        "parent_article_num": rec.get("parent_article_num", None),
+        "sub_clause":       rec.get("sub_clause", ""),
     }
     return result
 
@@ -171,7 +181,7 @@ def deduplicate(records: list[dict]) -> list[dict]:
 
 def balance_report(records: list[dict], label: str = ""):
     total = len(records)
-    type_counts = Counter(r["type_clause"] for r in records)
+    type_counts = Counter(r["clause_type"] for r in records)
     risk_counts = Counter(r["risk_level"] for r in records)
     lang_counts = Counter(r["language"] for r in records)
 
@@ -215,14 +225,15 @@ def stratified_split(records: list[dict], ratios: tuple) -> tuple:
 
     # Separate records with and without contract_id
     contract_records = defaultdict(list)   # contract_id → [records]
-    standalone_records = defaultdict(list)  # (type_clause, language) → [records]
+    # (type_clause, language) → [records]
+    standalone_records = defaultdict(list)
 
     for r in records:
         cid = r.get("contract_id", "")
         if cid:
             contract_records[cid].append(r)
         else:
-            key = (r["type_clause"], r["language"])
+            key = (r["clause_type"], r["language"])
             standalone_records[key].append(r)
 
     train, val, test = [], [], []
@@ -231,7 +242,7 @@ def stratified_split(records: list[dict], ratios: tuple) -> tuple:
     # Group contracts by their dominant clause type for stratification
     contract_groups = defaultdict(list)  # dominant_type → [contract_id]
     for cid, clauses in contract_records.items():
-        type_counts = Counter(c["type_clause"] for c in clauses)
+        type_counts = Counter(c["clause_type"] for c in clauses)
         dominant_type = type_counts.most_common(1)[0][0]
         contract_groups[dominant_type].append(cid)
 
@@ -288,9 +299,12 @@ def _verify_no_leakage(train, val, test):
 
     if tv or tt or vt:
         print(f"  ⚠ CONTRACT LEAKAGE DETECTED!")
-        if tv: print(f"    train ∩ val  : {len(tv)} contracts")
-        if tt: print(f"    train ∩ test : {len(tt)} contracts")
-        if vt: print(f"    val ∩ test   : {len(vt)} contracts")
+        if tv:
+            print(f"    train ∩ val  : {len(tv)} contracts")
+        if tt:
+            print(f"    train ∩ test : {len(tt)} contracts")
+        if vt:
+            print(f"    val ∩ test   : {len(vt)} contracts")
     else:
         n_total = len(train_cids | val_cids | test_cids)
         print(f"  ✓ No contract leakage ({n_total} contracts cleanly split)")
@@ -362,7 +376,7 @@ def main(cuad_path: str, arabic_path: str, outdir: str):
         "test":    len(test),
         "splits":  {"train": 0.70, "val": 0.15, "test": 0.15},
         # "languages": dict(Counter(r["language"] for r in all_records)),
-        "clause_types": dict(Counter(r["type_clause"] for r in all_records)),
+        "clause_types": dict(Counter(r["clause_type"] for r in all_records)),
         "risk_levels": dict(Counter(r["risk_level"] for r in all_records)),
         # "sources": {
         #     "cuad_en": len(cuad_records),
